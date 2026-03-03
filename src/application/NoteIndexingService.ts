@@ -13,6 +13,7 @@ import type { SimilarNoteCoordinator } from "./SimilarNoteCoordinator";
 export class NoteIndexingService {
     private fileChangeLoopTimer: NodeJS.Timeout | null = null;
     private noteChangeCount$ = new BehaviorSubject<number>(0);
+    private retryCount = new Map<string, number>();
 
     constructor(
         private noteRepository: NoteRepository,
@@ -54,10 +55,20 @@ export class NoteIndexingService {
 
                         // Only mark as processed on success
                         await this.noteChangeQueue.markNoteChangeProcessed(change);
+                        this.retryCount.delete(change.path);
                     } catch (error) {
                         log.error(`[NoteIndexingService] Failed to process ${change.path}:`, error);
-                        // File not marked as processed, will retry
-                        // Error notification already shown in processUpdatedNote
+
+                        const attempts = (this.retryCount.get(change.path) ?? 0) + 1;
+                        this.retryCount.set(change.path, attempts);
+
+                        if (attempts >= 3) {
+                            log.error(`[NoteIndexingService] Giving up on ${change.path} after ${attempts} attempts`);
+                            showNoteErrorNotice(change.path, new Error(`Failed after ${attempts} attempts, skipping`));
+                            await this.noteChangeQueue.markNoteChangeProcessed(change);
+                            this.retryCount.delete(change.path);
+                        }
+                        // Otherwise: not marked processed → stays in queue for retry
                     }
                 })
             );
@@ -138,7 +149,7 @@ export class NoteIndexingService {
         } catch (error) {
             log.error("Failed to generate embeddings for note:", path, error);
             showNoteErrorNotice(path, error);
-            return;
+            throw error;
         }
 
         log.info(`[NoteIndexingService] Successfully generated embeddings, saving to repository`);
