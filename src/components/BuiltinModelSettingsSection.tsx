@@ -6,8 +6,10 @@ interface BuiltinModelSettingsSectionProps {
     settings: SimilarNotesSettings;
     tempModelId: string | undefined;
     tempUseGPU: boolean | undefined;
+    tempBuiltinMaxContextLength: number | undefined;
     onModelIdChange: (value: string) => void;
     onUseGPUChange: (value: boolean) => void;
+    onBuiltinMaxContextLengthChange: (value: number) => void;
     onRender: () => void;
     updateApplyButtonState: () => void;
 }
@@ -19,8 +21,10 @@ export function getBuiltinModelSettingBuilders(
         settings,
         tempModelId,
         tempUseGPU,
+        tempBuiltinMaxContextLength,
         onModelIdChange,
         onUseGPUChange,
+        onBuiltinMaxContextLengthChange,
         onRender,
         updateApplyButtonState,
     } = props;
@@ -77,6 +81,33 @@ export function getBuiltinModelSettingBuilders(
                                 onRender(); // Redraw to update Apply button state
                             }, 150);
                         });
+                });
+        },
+        // Max context length dropdown
+        (setting) => {
+            const contextOptions: Record<string, string> = {
+                "0": "Auto (model default)",
+                "256": "256 tokens",
+                "512": "512 tokens",
+                "1024": "1024 tokens",
+                "2048": "2048 tokens",
+                "4096": "4096 tokens",
+            };
+            setting
+                .setName("Max context length")
+                .setDesc(
+                    "Limit context length for resource-constrained devices. Lower values reduce memory usage but may split notes into more chunks."
+                )
+                .addDropdown((dropdown) => {
+                    for (const [value, label] of Object.entries(contextOptions)) {
+                        dropdown.addOption(value, label);
+                    }
+                    const current = tempBuiltinMaxContextLength ?? settings.builtinMaxContextLength ?? 0;
+                    dropdown.setValue(String(current));
+                    dropdown.onChange((value) => {
+                        onBuiltinMaxContextLengthChange(Number(value));
+                        onRender();
+                    });
                 });
         },
     ];

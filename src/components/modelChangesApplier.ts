@@ -14,6 +14,7 @@ export interface ModelChangesApplierParams {
     tempOllamaUrl?: string;
     tempOllamaModel?: string;
     tempUseGPU?: boolean;
+    tempBuiltinMaxContextLength?: number;
     tempOpenaiUrl?: string;
     tempOpenaiApiKey?: string;
     tempOpenaiModel?: string;
@@ -37,6 +38,7 @@ export async function applyModelChanges(params: ModelChangesApplierParams): Prom
         tempOllamaUrl,
         tempOllamaModel,
         tempUseGPU,
+        tempBuiltinMaxContextLength,
         tempOpenaiUrl,
         tempOpenaiApiKey,
         tempOpenaiModel,
@@ -80,6 +82,7 @@ export async function applyModelChanges(params: ModelChangesApplierParams): Prom
             if (provider === "builtin") {
                 updateData.modelId = modelId;
                 updateData.useGPU = tempUseGPU ?? settings.useGPU;
+                updateData.builtinMaxContextLength = tempBuiltinMaxContextLength ?? settings.builtinMaxContextLength;
             } else if (provider === "ollama") {
                 updateData.ollamaUrl = tempOllamaUrl;
                 updateData.ollamaModel = tempOllamaModel;

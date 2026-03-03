@@ -39,6 +39,7 @@ export class ModelSettingsSection {
     private tempOllamaUrl?: string;
     private tempOllamaModel?: string;
     private tempUseGPU?: boolean;
+    private tempBuiltinMaxContextLength?: number;
     private tempOpenaiUrl?: string;
     private tempOpenaiApiKey?: string;
     private tempOpenaiModel?: string;
@@ -164,6 +165,7 @@ export class ModelSettingsSection {
         this.tempOllamaUrl = this.tempOllamaUrl ?? settings.ollamaUrl;
         this.tempOllamaModel = this.tempOllamaModel ?? settings.ollamaModel;
         this.tempUseGPU = this.tempUseGPU ?? settings.useGPU;
+        this.tempBuiltinMaxContextLength = this.tempBuiltinMaxContextLength ?? settings.builtinMaxContextLength;
         this.tempOpenaiUrl = this.tempOpenaiUrl ?? settings.openaiUrl;
         this.tempOpenaiApiKey = this.tempOpenaiApiKey ?? settings.openaiApiKey;
         this.tempOpenaiModel = this.tempOpenaiModel ?? settings.openaiModel;
@@ -259,11 +261,15 @@ export class ModelSettingsSection {
                 settings,
                 tempModelId: this.tempModelId,
                 tempUseGPU: this.tempUseGPU,
+                tempBuiltinMaxContextLength: this.tempBuiltinMaxContextLength,
                 onModelIdChange: (value: string) => {
                     this.tempModelId = value;
                 },
                 onUseGPUChange: (value: boolean) => {
                     this.tempUseGPU = value;
+                },
+                onBuiltinMaxContextLengthChange: (value: number) => {
+                    this.tempBuiltinMaxContextLength = value;
                 },
                 onRender: () => this.render(),
                 updateApplyButtonState: () => this.updateApplyButtonState(settings),
@@ -352,6 +358,7 @@ export class ModelSettingsSection {
                     tempOllamaUrl: this.tempOllamaUrl,
                     tempOllamaModel: this.tempOllamaModel,
                     tempUseGPU: this.tempUseGPU,
+                    tempBuiltinMaxContextLength: this.tempBuiltinMaxContextLength,
                     tempOpenaiUrl: this.tempOpenaiUrl,
                     tempOpenaiApiKey: this.tempOpenaiApiKey,
                     tempOpenaiModel: this.tempOpenaiModel,
@@ -382,6 +389,8 @@ export class ModelSettingsSection {
                     this.tempOllamaModel !== settings.ollamaModel)) ||
             (this.tempModelProvider === "builtin" &&
                 this.tempUseGPU !== settings.useGPU) ||
+            (this.tempModelProvider === "builtin" &&
+                this.tempBuiltinMaxContextLength !== settings.builtinMaxContextLength) ||
             (this.tempModelProvider === "openai" &&
                 (this.tempOpenaiUrl !== settings.openaiUrl ||
                     this.tempOpenaiApiKey !== settings.openaiApiKey ||
@@ -400,6 +409,7 @@ export class ModelSettingsSection {
         this.tempOllamaUrl = undefined;
         this.tempOllamaModel = undefined;
         this.tempUseGPU = undefined;
+        this.tempBuiltinMaxContextLength = undefined;
         this.tempOpenaiUrl = undefined;
         this.tempOpenaiApiKey = undefined;
         this.tempOpenaiModel = undefined;
