@@ -13,6 +13,8 @@ import InlineWorker from "./transformers.worker";
 
 export interface TransformersConfig {
     useGPU: boolean;
+    dtype?: "auto" | "fp32" | "fp16" | "q8" | "q4" | "q4f16";
+    maxContextLength?: number; // 0 or undefined = use model default
 }
 
 export class TransformersEmbeddingProvider implements EmbeddingProvider {
@@ -35,7 +37,9 @@ export class TransformersEmbeddingProvider implements EmbeddingProvider {
         config?: TransformersConfig
     ): Promise<ModelInfo> {
         const useGPU = config?.useGPU ?? true;
-        log.info("Loading Transformers model", modelId, "with GPU:", useGPU);
+        const dtype = config?.dtype;
+        const maxContextLength = config?.maxContextLength ?? 0;
+        log.info("Loading Transformers model", modelId, "with GPU:", useGPU, "dtype:", dtype ?? "auto", "maxContext:", maxContextLength || "auto");
 
         // Clear any previous error state
         this.modelError$.next(null);
@@ -44,15 +48,15 @@ export class TransformersEmbeddingProvider implements EmbeddingProvider {
         await this.unloadModel();
 
         try {
-            return await this.tryLoadModel(modelId, useGPU);
+            return await this.tryLoadModel(modelId, useGPU, dtype, maxContextLength);
         } catch (error) {
             // If GPU failed and we can retry with CPU
             if (useGPU && isGPUError(error) && this.settingsService) {
                 log.info("GPU failed, retrying with CPU...");
                 new Notice("GPU failed, retrying with CPU...", 3000);
-                
+
                 try {
-                    const result = await this.tryLoadModel(modelId, false);
+                    const result = await this.tryLoadModel(modelId, false, dtype, maxContextLength);
                     
                     // Show modal to ask user about disabling GPU setting
                     this.showGPUSettingModal();
@@ -75,7 +79,7 @@ export class TransformersEmbeddingProvider implements EmbeddingProvider {
         }
     }
 
-    private async tryLoadModel(modelId: string, useGPU: boolean): Promise<ModelInfo> {
+    private async tryLoadModel(modelId: string, useGPU: boolean, dtype?: string, maxContextLength?: number): Promise<ModelInfo> {
         const worker = await this.workerManager.initialize(InlineWorker);
 
         const response = await worker.handleLoad(
@@ -83,17 +87,25 @@ export class TransformersEmbeddingProvider implements EmbeddingProvider {
             Comlink.proxy((progress: number) => {
                 this.downloadProgress$.next(progress);
             }),
-            useGPU
+            useGPU,
+            dtype
         );
         log.info("Transformers model loaded", response);
 
+        // Cap maxTokens if user specified a max context length
+        const effectiveMaxTokens = (maxContextLength && maxContextLength > 0 && maxContextLength < response.maxTokens)
+            ? maxContextLength : response.maxTokens;
+        if (effectiveMaxTokens !== response.maxTokens) {
+            log.info(`Capping maxTokens from ${response.maxTokens} to ${effectiveMaxTokens}`);
+        }
+
         this.modelId = modelId;
         this.vectorSize = response.vectorSize;
-        this.maxTokens = response.maxTokens;
+        this.maxTokens = effectiveMaxTokens;
 
         return {
             vectorSize: response.vectorSize,
-            maxTokens: response.maxTokens,
+            maxTokens: effectiveMaxTokens,
         };
     }
 

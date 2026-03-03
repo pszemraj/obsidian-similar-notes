@@ -41,6 +41,8 @@ export interface SimilarNotesSettings {
     includeFrontmatter: boolean; // Whether to include frontmatter in indexing
     showSourceChunk: boolean; // Whether to show the original chunk in the results
     useGPU: boolean; // Whether to use GPU acceleration for model inference
+    builtinDtype: "auto" | "fp32" | "fp16" | "q8" | "q4" | "q4f16"; // Quantization dtype for built-in models
+    builtinMaxContextLength: number; // Max context length for built-in models (0 = auto/model default)
     excludeFolderPatterns: string[]; // Glob patterns to exclude folders/files from indexing
     excludeRegexPatterns: string[]; // Regular expressions to exclude content from indexing
     regexpTestInputText: string; // Saved test input for RegExp testing
@@ -59,6 +61,8 @@ const DEFAULT_SETTINGS: SimilarNotesSettings = {
     includeFrontmatter: false,
     showSourceChunk: false,
     useGPU: true, // Use GPU acceleration by default
+    builtinDtype: "auto", // Smart default: fp16 on GPU, q8 on CPU
+    builtinMaxContextLength: 0, // 0 = use model's native max context length
     excludeFolderPatterns: ["Templates/", "Archive/", ".trash/"], // Default exclusion patterns
     excludeRegexPatterns: [], // Default to no exclusion patterns
     regexpTestInputText: "", // Default to empty test input

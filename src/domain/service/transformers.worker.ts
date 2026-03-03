@@ -104,16 +104,22 @@ class TransformersWorker {
     async handleLoad(
         modelId: string,
         progress_callback: (progress: number) => void,
-        useGPU = true
+        useGPU = true,
+        dtype?: string
     ): Promise<{ vectorSize: number; maxTokens: number }> {
         log.info(`Loading model: ${modelId}, useGPU: ${useGPU}`);
         const transformers = await importTransformers();
+
+        // Resolve dtype: explicit setting > smart default
+        const resolvedDtype = (dtype && dtype !== "auto") ? dtype : (useGPU ? "fp16" : "q8");
+        log.info(`Using dtype: ${resolvedDtype} (requested: ${dtype ?? "auto"})`);
+
         this.extractor = await transformers.pipeline(
             "feature-extraction",
             modelId,
             {
                 // @ts-expect-error - dtype is a valid option but not in type definitions
-                dtype: "fp32",
+                dtype: resolvedDtype,
                 device: useGPU ? "webgpu" : "wasm", // Use WebGPU if enabled, otherwise fall back to WASM
                 progress_callback: (progress: ProgressInfo) => {
                     if (progress.status === "progress") {

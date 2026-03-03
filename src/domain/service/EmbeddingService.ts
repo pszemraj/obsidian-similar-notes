@@ -92,7 +92,11 @@ export class EmbeddingService {
             log.info("Switching to Transformers embedding provider");
             this.provider = new TransformersEmbeddingProvider(this.settingsService);
             this.setupProviderSubscriptions();
-            await this.loadModel(settings.modelId, { useGPU: settings.useGPU });
+            await this.loadModel(settings.modelId, {
+                useGPU: settings.useGPU,
+                dtype: settings.builtinDtype ?? "auto",
+                maxContextLength: settings.builtinMaxContextLength ?? 0,
+            });
         } else if (newProviderType === "ollama") {
             log.info("Switching to Ollama embedding provider");
             const ollamaConfig: OllamaConfig = {
